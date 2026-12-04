@@ -3,6 +3,7 @@ title: "Audrey Munoz"
 description: |
   Welcome to my website! Here you can learn a little about me, my interests in psychology and sociology, and what I have learned throughout PSY 150.
 site: distill::distill_website
+listing: posts
 ---
 
 ```{r setup, include=FALSE}

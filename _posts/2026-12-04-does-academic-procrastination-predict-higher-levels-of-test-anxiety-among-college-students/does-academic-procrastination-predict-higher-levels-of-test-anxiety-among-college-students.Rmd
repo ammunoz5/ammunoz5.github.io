@@ -1,0 +1,479 @@
+---
+title: "Does Academic Procrastination Predict Higher Levels of Test Anxiety Among College Students?"
+description: "A study of 480 college students."
+author: "Audrey Munoz"
+output: distill::distill_article
+---
+
+# Introduction
+
+Test anxiety is something many college students experience, especially when they have exams and a lot of schoolwork to complete. One factor that could be related to test anxiety is academic procrastination, which happens when students put off their assignments or studying until later. Waiting until the last minute to complete schoolwork can lead to more stress and make students feel less prepared for exams. For this project, I wanted to find out whether college students who procrastinate more tend to have higher levels of test anxiety. I analyzed data from 480 college students to examine the relationship between academic procrastination and test anxiety. I also looked at academic stress, general anxiety, and study hours per week to see whether these other factors could help explain students' test anxiety. My hypothesis was that students who procrastinate more would have higher test anxiety, even after considering these other variables.
+
+My Hypothesis: 
+College students who procrastinate more will have higher test anxiety.
+
+------------------------------------------------------------------------
+
+Data Source and Participants:
+
+The original study by Bolbolian et al. (2021) examined the relationship between academic procrastination and test anxiety among 152 dental students at Qazvin University of Medical Sciences in Iran. The researchers collected their data through two questionnaires that measured students’ levels of academic procrastination and test anxiety. 
+
+The data set used in this study was a simulated sample of 480 college students from different years of college. Out of the 480 students, 132 were first-year students, 135 were second-year students, 128 were third-year students, and 85 were fourth-year students. The sample also included 188 first-generation college students and 292 non-first-generation college students.
+
+Bolbolian et al. (2021). [The Relationship between Test Anxiety and Academic Procrastination among the Dental Students](https://pmc.ncbi.nlm.nih.gov/articles/PMC8057172/).
+
+------------------------------------------------------------------------
+
+```{r}
+
+library(tidyverse)
+library(janitor)
+library(gt)
+library(psych)
+library(sjPlot)
+library(corrplot)
+
+source("load_plot_functions.R")
+
+```
+
+
+
+```{r}
+
+project_data <- read_csv("https://garberadamc.github.io/TOPICS_F26/data/procrastination_test_anxiety_F26.csv")
+
+
+```
+
+
+
+```{r}
+
+proc_data <- project_data |>
+  select(
+    test_anxiety_score = test_anxiety_score_1_5,
+    procrastination_score = academic_procrastination_score_0_100,
+    academic_stress,
+    study_hours_week,
+    sleep_quality,
+    year_in_school,
+    general_anxiety,
+    prior_exam_failure,
+    first_generation_college,
+    time_management,
+    fear_of_failure,
+    academic_self_efficacy,
+    perfectionism) |>
+  mutate(
+    year_in_school = factor(year_in_school),
+    first_generation_college = factor(first_generation_college)
+  )
+```
+
+------------------------------------------------------------------------
+### Identifying Key Variables
+
+The two main continuous variables in my study are test anxiety score and academic procrastination score. Test anxiety score measures students' anxiety about taking tests based on six answers from a questionnaire. The possible scores range from 1–5, with higher scores meaning greater test anxiety. This is my response variable because I want to see whether students who procrastinate more also experience higher test anxiety. The academic procrastination score measures how much students put off finishing academic work based on eight questionnaire responses. The possible scores range from 0–100, with higher scores meaning more procrastination. This is my main explanatory variable because I want to see whether procrastination predicts higher levels of test anxiety.
+
+The three control variables in my study are academic stress, general anxiety, and study hours per week. Academic stress measures how much stress students experience related to school, while general anxiety measures their overall levels of anxiety. Both are measured on a scale of 1–5, with higher scores meaning higher levels of stress or anxiety. Study hours measures how many hours students spend studying each week. I included these variables because they could also be related to students' levels of test anxiety.
+
+The two categorical variables I examined are year in school and first-generation college student status. Year in school tells us whether a student is in their first, second, third, or fourth year of college. First-generation college student status is recorded as 0 for no and 1 for yes. These variables helped me better understand the students represented in my dataset, but they were not included in my final regression model.
+
+
+```{r}
+proc_data |>
+  select(
+    test_anxiety_score,
+    procrastination_score,
+    academic_stress,
+    general_anxiety,
+    study_hours_week
+  ) |>
+  describe() |>
+  select(n, mean, median, sd, min, max, range, skew, kurtosis)
+
+```
+
+The descriptive statistics show data from a simulated sample of 480 college students. The average test anxiety score was 3.17 out of 5, with a median of 3.17, which shows that students generally had moderate levels of test anxiety. The standard deviation was 0.76, meaning that scores typically varied from the average by about 0.76 points. Test anxiety scores ranged from 1.33 to 4.83, showing that some students experienced much more test anxiety than others.
+
+The average procrastination score was 49.93 out of 100, with a median of 50.00, which shows moderate levels of academic procrastination. The standard deviation was 18.58, and scores ranged from 9.38 to 93.75, showing that procrastination levels varied quite a bit among students. Both variables had a skew close to zero, with -0.07 for test anxiety and 0.02 for procrastination, meaning their distributions were fairly balanced. Their kurtosis values of -0.71 and -0.73 suggest that both distributions had fewer extreme values than a normal distribution.
+
+The average academic stress score was 3.26 out of 5, while the average general anxiety score was 2.83 out of 5. Students studied an average of 14.26 hours per week, with some studying as little as 2 hours and others studying up to 36 hours. Overall, these results show that students had different levels of anxiety, stress, procrastination, and study habits, which could help explain differences in their test anxiety.
+Distribution of Test Anxiety
+
+```{r}
+
+hist_plot(
+  data = proc_data,
+  binwidth = 0.2,
+  x_var = test_anxiety_score,
+  x_label = "Test Anxiety Score (1-5)",
+  fill = "orange", color = "black",
+  break_min = 1, break_max = 5, break_by = 0.5,
+  mean_line = TRUE, median_line = TRUE,
+  skew_value = TRUE, kurtosis_value = TRUE,
+  title = "Distribution of Test Anxiety Scores"
+)
+
+```
+
+In this histogram, test anxiety scores show a fairly normal, bell-shaped distribution, with most students' scores grouped near the middle. The mean was 3.17, and the median was also 3.17, which shows that the scores are fairly evenly spread on both sides. The skew of -0.07 shows a very slight negative skew, meaning there are a few scores that stretch farther to the left. The kurtosis of -0.71 shows that the distribution is slightly flatter than a normal distribution. Although scores ranged from 1.33 to 4.83, most scores were grouped near the middle. Overall, most students experienced moderate test anxiety, while fewer students reported very low or very high levels.
+
+
+Distribution of Academic Procrastination
+```{r}
+
+hist_plot(
+  data = proc_data,
+  binwidth = 10,
+  x_var = procrastination_score,
+  x_label = "Academic Procrastination Score (0-100)",
+  fill = "pink", color = "red",
+  break_min = 0, break_max = 100, break_by = 10,
+  mean_line = TRUE, median_line = TRUE,
+  skew_value = TRUE, kurtosis_value = TRUE,
+  title = "Distribution of Academic Procrastination Scores"
+)
+
+```
+
+The histogram of academic procrastination scores shows a roughly normal, bell-shaped distribution, with most students scoring near the middle. The mean was 49.93, and the median was 50.00, which are very close together and show that the scores are fairly evenly spread on both sides. The skew of 0.02 shows that the distribution is almost perfectly balanced. The kurtosis of -0.73 shows that the distribution is slightly flatter than a normal distribution. Although scores ranged from 9.38 to 93.75, most scores were grouped near the middle. Overall, most students reported moderate levels of academic procrastination, while fewer students reported very low or very high levels.
+
+
+Distribution of Academic Stress
+```{r}
+
+hist_plot(
+  data = proc_data,
+  binwidth = 0.2,
+  x_var = academic_stress,
+  x_label = "Academic Stress Score",
+  fill = "lightblue", color = "purple",
+  break_min = 1, break_max = 5, break_by = 0.5,
+  mean_line = TRUE, median_line = TRUE,
+  skew_value = TRUE, kurtosis_value = TRUE,
+  title = "Distribution of Academic Stress Scores"
+)
+```
+
+The histogram of academic stress scores shows a roughly normal, bell-shaped distribution, with most students scoring near the middle. The mean was 3.26, and the median was 3.33, which shows that the scores are fairly evenly spread on both sides. The skew of -0.19 shows a slight negative skew, meaning some scores stretch farther to the left. The kurtosis of -0.67 shows that the distribution is slightly flatter than a normal distribution. Although scores ranged from 1.33 to 5.00, most scores were grouped near the middle. Overall, most students experienced moderate levels of academic stress, while fewer students reported very low or very high levels.
+
+Relationship Between Acedemic Procrastination and Test Anxiety
+```{r}
+scatter_plot(
+  data = proc_data,
+  x_var = procrastination_score,
+  x_label = "Academic Procrastination Score (0-100)",
+  y_var = test_anxiety_score,
+  y_label = "Test Anxiety Score (1-5)",
+  point_color = "lightblue",
+  corr_line = TRUE,
+  title = "Is Academic Procrastination Associated with Test Anxiety?"
+)
+```
+The scatter plot shows a moderate positive relationship between academic procrastination and test anxiety among college students. The correlation coefficient is 0.43, meaning that students who procrastinate more tend to have higher levels of test anxiety. This relationship was statistically significant, with a p-value of less than .001, meaning there is strong statistical evidence of a relationship between the two variables. The trend line slopes upward from left to right, showing this positive relationship. However, the data points are still spread out around the line, which shows that procrastination is not the only factor related to test anxiety.
+
+The Relationship Between Study Hours and Academic Stress
+```{r}
+scatter_plot(
+  data = proc_data,
+  x_var = study_hours_week,
+  x_label = "Study Hours per Week",
+  y_var = academic_stress,
+  y_label = "Academic Stress Score (1-5)",
+  point_color = "red3",
+  corr_line = TRUE,
+  title = "Are Study Hours Associated with Academic Stress?"
+)
+```
+
+The scatterplot shows a weak negative relationship between study hours per week and academic stress among college students. The correlation coefficient is -0.22, which shows a weak negative correlation, meaning that students who spend more hours studying per week tend to have slightly lower academic stress scores. The trend line slopes slightly downward from left to right, showing this negative relationship. However, the data points are widely spread out around the line, which shows that the relationship is not very strong. Overall, the scatterplot shows that students who study more hours per week tend to experience slightly lower academic stress, but the relationship is weak.
+
+
+Correlation Table
+```{r}
+
+corr_vars <- proc_data |>
+  select(test_anxiety_score,
+         procrastination_score,
+         academic_stress,
+         study_hours_week,
+         sleep_quality,
+         general_anxiety,
+         time_management,
+         fear_of_failure)
+
+corr_vars |>
+  tab_corr(
+    triangle = "lower", digits = 2,
+    p.numeric = TRUE, fade.ns = FALSE)
+```
+
+Examining the Control Variables
+```{r}
+library(ggplot2)
+
+control_corr <- data.frame(
+  Variable = c("Academic Stress",
+               "General Anxiety",
+               "Study Hours"),
+  Correlation = c(
+    cor(proc_data$academic_stress,
+        proc_data$test_anxiety_score),
+    cor(proc_data$general_anxiety,
+        proc_data$test_anxiety_score),
+    cor(proc_data$study_hours_week,
+        proc_data$test_anxiety_score)
+  )
+)
+
+ggplot(control_corr,
+       aes(x = Variable, y = Correlation,
+           fill = Variable)) +
+  geom_col(width = 0.7) +
+  geom_text(aes(label = round(Correlation, 2)),
+            vjust = ifelse(control_corr$Correlation > 0,
+                           -0.5, 1.3)) +
+  scale_fill_manual(values = c("#CE8C9B",
+                               "#88365F",
+                               "#D66B95")) +
+  labs(
+    title = "How Do Control Variables Relate to Test Anxiety?",
+    x = NULL,
+    y = "Correlation (r)"
+  ) +
+  ylim(-0.4, 0.7) +
+  theme_minimal() +
+  theme(
+    legend.position = "none",
+    plot.title = element_text(
+      face = "bold.italic", family = "serif")
+  )
+```
+
+The bar graph shows how each of the three control variables is related to test anxiety. General anxiety had the strongest positive correlation of 0.58, followed by academic stress with a positive correlation of 0.51. This means that students with higher levels of general anxiety and academic stress tend to experience higher levels of test anxiety. Study hours had a weak negative correlation of -0.28, meaning that students who spent more time studying tended to experience slightly lower levels of test anxiety. Overall, general anxiety had the strongest relationship with test anxiety out of the three control variables.
+
+
+First-Generation College Students
+```{r}
+tabyl(proc_data$first_generation_college)
+```
+
+The table shows that out of 480 college students, 292 students were not first-generation college students, making up 60.8% of the total. The other 188 students were first-generation college students, making up 39.2% of the total. Overall, there were more students who were not first-generation college students than those who were.
+
+Year in College
+```{r}
+tabyl(proc_data$year_in_school)
+```
+
+The table shows that out of 480 college students, 132 students were in their first year of college, making up 27.5% of the total. There were 135 students in their second year, making up 28.1%, and 128 students in their third year, making up 26.7%. The remaining 85 students were in their fourth year, making up 17.7% of the total. Overall, second-year students made up the largest group, while fourth-year students made up the smallest group.
+
+
+Number of Students by Year
+```{r}
+
+bar_plot(
+  data = proc_data,
+  x_var = year_in_school,
+  x_label = "Year in School",
+  title = "Number of Students in Each Year of College"
+)
+
+```
+
+The bar graph shows that second-year students made up the largest group with 135 students, followed by first-year students with 132 and third-year students with 128. Fourth-year students made up the smallest group with 85 students. The number of students in the first three years was fairly similar, while there were noticeably fewer fourth-year students.
+
+Average Test Anxiety by Year
+```{r}
+
+mean_diff_barplot(
+  data = proc_data,
+  outcome = "test_anxiety_score",
+  group_var = "year_in_school",
+  colors = c("pink", "lightblue", "purple", "orange"),
+  title = "Average Test Anxiety Scores by Year in School"
+)
+```
+
+The bar graph shows the average test anxiety scores for students in each year of college. Fourth-year students had the highest average score of 3.33, followed by first-year students with 3.19 and third-year students with 3.14. Second-year students had the lowest average score of 3.08. Overall, the average test anxiety scores were fairly similar across all four years, with only small differences between them.
+
+Procrastination by First-Generation Status
+```{r}
+
+mean_diff_barplot(
+  data = proc_data,
+  outcome = "procrastination_score",
+  group_var = "first_generation_college",
+  colors = c("purple", "lightblue"),
+  title = "Average Academic Procrastination Scores by First-Generation College Status"
+)
+
+```
+
+The bar graph shows the average procrastination scores for first-generation and non-first-generation college students. Students who were not first-generation had an average score of 50.88, while first-generation students had an average score of 48.47. There was only a small difference of 2.41 points between the two groups. Overall, students who were not first-generation tended to procrastinate slightly more, but the scores were still fairly similar.
+
+
+# ANALYSIS APPROACH
+
+After observing and reviewing everything, I have come up with my final hypothesis: College students who procrastinate more will have higher test anxiety, even when also considering academic stress, general anxiety, and study hours per week. I chose test anxiety as my outcome variable because I want to understand what might be related to students having higher test anxiety. Academic procrastination is my main predictor variable because my research question is based on whether putting off schoolwork is related to higher test anxiety. The correlation results showed a positive relationship of 0.43 between procrastination and test anxiety. I also chose academic stress, general anxiety, and study hours per week as control variables because they could also be related to students' test anxiety.
+
+Since test anxiety is a numerical variable, I used linear regression to examine the relationship between academic procrastination and test anxiety. I started with a simple regression model using only academic procrastination to predict test anxiety. Then, I added academic stress, general anxiety, and study hours per week one at a time to see whether the relationship changed when considering these other variables.
+
+## Regression Variables and Rationale
+
+I chose test anxiety as my outcome variable because I want to understand what might be related to students having higher test anxiety. Academic procrastination is my main predictor variable because my research question is based on whether putting off schoolwork is related to higher test anxiety. The correlation results showed a positive relationship of 0.43 between procrastination and test anxiety, which shows why I chose these two variables to look at. I also chose academic stress, general anxiety, and study hours per week as control variables because they could also be related to students test anxiety.
+
+Academic stress and general anxiety are important to include because students who experience more stress or anxiety may also have higher test anxiety. Study hours are important because students who spend more time studying may feel more prepared for exams and experience less test anxiety. By including these three control variables, I can see whether procrastination is still related to test anxiety when also looking at these other variables. This will help me better understand the relationship between procrastination and test anxiety.
+
+## Regression Models
+
+### Model 1: Outcome and Predictor Only
+```{r}
+
+m1 <- lm(test_anxiety_score ~ procrastination_score,
+         data = proc_data)
+
+tab_model(
+  m1,
+  digits = 4,
+  digits.p = 3,
+  show.se = TRUE,
+  show.ci = FALSE,
+  show.p = TRUE
+)
+```
+
+In Model 1, the intercept was 2.2918, which means that students with a procrastination score of zero were predicted to have a test anxiety score of about 2.29. The procrastination coefficient was 0.0176, meaning that for every one-point increase in procrastination, the predicted test anxiety score increased by about 0.018 points. This relationship was statistically significant (p < .001), showing that students who procrastinated more usually had higher test anxiety. However, this does not mean that procrastination directly causes test anxiety. The model explained about 18.5% of the differences in students' test anxiety scores.
+
+### Model 2: Add Academic Stress
+```{r}
+
+m2 <- lm(test_anxiety_score ~ procrastination_score +
+           academic_stress,
+         data = proc_data)
+
+tab_model(
+  m2,
+  digits = 4,
+  digits.p = 3,
+  show.se = TRUE,
+  show.ci = FALSE,
+  show.p = TRUE
+)
+
+```
+
+In Model 2, I added academic stress to see if it changed the relationship between procrastination and test anxiety. The procrastination coefficient decreased from 0.0176 to 0.0108, but it was still statistically significant (p < .001). Academic stress had a positive coefficient of 0.4087 and was also statistically significant (p < .001). This means that students with more academic stress usually had higher test anxiety, even when procrastination was taken into account. This model explained 32.1% of the differences in test anxiety scores, which was higher than the 18.5% explained in Model 1.
+
+### Model 3: Add General Anxiety
+```{r}
+
+m3 <- lm(test_anxiety_score ~ procrastination_score +
+           academic_stress + general_anxiety,
+         data = proc_data)
+
+tab_model(
+  m3,
+  digits = 4,
+  digits.p = 3,
+  show.se = TRUE,
+  show.ci = FALSE,
+  show.p = TRUE
+)
+
+```
+
+In Model 3, I added general anxiety as another control variable. The procrastination coefficient increased a little from 0.0108 to 0.0117 and was still statistically significant (p < .001). General anxiety had a positive coefficient of 0.4442 and was also statistically significant (p < .001). This means that students with higher general anxiety usually had higher test anxiety, even when procrastination and academic stress were considered. The model explained 47.1% of the differences in test anxiety scores, which was an increase from Model 2.
+
+### Model 4: Final Regression Model
+```{r}
+
+m4 <- lm(test_anxiety_score ~ procrastination_score +
+           academic_stress + general_anxiety +
+           study_hours_week,
+         data = proc_data)
+
+tab_model(
+  m4,
+  digits = 4,
+  digits.p = 3,
+  show.se = TRUE,
+  show.ci = FALSE,
+  show.p = TRUE
+)
+```
+
+In Model 4, I added study hours per week as my last control variable. The procrastination coefficient decreased slightly to 0.0108 but was still statistically significant (p < .001). Academic stress and general anxiety were also statistically significant. However, study hours had a negative coefficient of -0.0064 and was not statistically significant (p = .166). This means that there was not enough evidence to show that study hours were related to test anxiety after considering the other variables. The final model explained 47.3% of the differences in test anxiety scores.
+
+### Comparison of Regression Models
+```{r}
+
+tab_model(
+  m1, m2, m3, m4,
+  digits = 4,
+  digits.p = 3,
+  show.se = TRUE,
+  show.ci = FALSE,
+  show.p = TRUE,
+  show.r2 = TRUE,
+  dv.labels = c("Model 1", "Model 2", "Model 3", "Model 4")
+)
+
+```
+
+Across all four models, procrastination had a positive relationship with test anxiety and was statistically significant each time. However, the procrastination coefficient decreased from 0.0176 in Model 1 to 0.0108 in Model 4. This shows that academic stress and general anxiety may help explain why procrastination and test anxiety are related. The amount of variation explained by the models increased from 18.5% to 47.3% as more control variables were added. Overall, the results supported my hypothesis that students who procrastinate more usually have higher test anxiety, even when other factors are considered.
+
+### Understanding the Results
+
+The main question was whether academic procrastination predicted higher test anxiety among college students. The coefficient for procrastination in my final model was 0.0108, which means that for every one-point increase in procrastination, the predicted test anxiety score increased by about 0.011 points. To put this into perspective, a student with a procrastination score that is 10 points higher is predicted to have a test anxiety score that is about 0.11 points higher when the other variables are held constant. The p-value was less than .001, which is below the usual .05 cutoff. This means the relationship was statistically significant, even after considering academic stress, general anxiety, and study hours per week.
+
+Academic stress and general anxiety were also positively related to test anxiety. For every one-point increase in academic stress, the predicted test anxiety score increased by about 0.18 points. For every one-point increase in general anxiety, the predicted test anxiety score increased by about 0.44 points. Both relationships were statistically significant after accounting for the other variables. However, study hours were not statistically significant, with a p-value of .166. This means there was not enough evidence to show a relationship between study hours and test anxiety after considering the other variables.
+
+Overall, the results supported my hypothesis that students who procrastinate more tend to have higher test anxiety, even when other factors are considered.
+
+### Regression Assumptions
+
+## Assumption 1: Normality of Residuals
+```{r}
+
+plot(performance::check_normality(m4))
+
+```
+
+I checked the normality of the residuals using a QQ plot. This graph shows whether the model's errors are close to a normal distribution. Most of the points are close to the reference line, but some move away from it at both ends. This means that the residuals are mostly normal, although there are some small differences. Overall, the normality assumption appears to be reasonably met.
+
+## Assumption 2: Homoscedasticity
+```{r}
+plot(performance::check_heteroscedasticity(m4))
+```
+
+I checked the homoscedasticity assumption to see if the model's errors had a similar spread across the predicted test anxiety scores. The points are spread out across the graph without a clear pattern of getting wider or narrower. The green line curves slightly but stays fairly close to horizontal. This suggests that the spread of the residuals is mostly consistent. Overall, the homoscedasticity assumption appears to be reasonably met.
+
+## Assumption 3: Linearity
+```{r}
+plot(performance::check_model(m4, check = "linearity"))
+```
+
+I checked the linearity assumption to see if a linear regression model was appropriate for predicting test anxiety. The points are scattered above and below the reference line, and the green line stays fairly close to horizontal. There is a small curve in the line, but there is no strong pattern that suggests a major problem. This means that a linear model appears to be a reasonable choice for examining the relationship between procrastination and test anxiety.
+
+
+### Summary of Regression Tests
+
+Overall, the three regression tests tell us that the linear regression model is appropriate for seeing the relationship between academic procrastination and test anxiety. The normality plot showed that most residuals were close to the reference line, with some differences at the ends. The homoscedasticity plot showed that the errors had a fairly similar spread, while the linearity plot showed no major curved pattern. Even though the assumptions were not perfect, there were not any major problems shown in the graphs.
+
+These results show that the regression model is reasonable to use when studying whether procrastination is related to test anxiety. However, the results should still be understood carefully because the model only shows relationships between variables and does not prove that procrastination causes test anxiety.
+
+### Strengths and Limitations
+
+One strength of my study is that I included three control variables instead of only looking at the relationship between academic procrastination and test anxiety. This helped me see whether procrastination was still related to test anxiety when other factors were considered.
+
+One limitation of my study is that the data was simulated instead of collected from actual college students, so the results may not fully reflect what happens in real life. Another possible limitation in a study using questionnaires would be self-reporting because students may not always accurately report how much they procrastinate or how much test anxiety they experience. There are also other factors that I did not take into account, such as sleep quality, course difficulty, and personal responsibilities, that could be related to test anxiety. In the future, researchers could collect data from actual students at different colleges and look at more factors that may contribute to test anxiety.
+
+### Reflection
+
+Overall, the results supported my original hypothesis that students who procrastinate more tend to have higher test anxiety. I expected this because students who put off their homework could feel more nervous when exams get closer, especially if they do not feel prepared. Even after adding academic stress, general anxiety, and study hours, procrastination was still statistically significant. However, the relationship became smaller after including these other variables, which shows that procrastination is not the only thing connected to test anxiety.
+
+One thing that surprised me was that study hours were not statistically significant in the final model. I first thought that students who spent more time studying would have lower test anxiety because they would feel more prepared. However, the results explain that studying more hours does not always mean students will feel less anxious once the other variables are considered. Another interesting finding was that general anxiety and academic stress were also related to higher test anxiety. This makes sense because students who already feel stressed or anxious may have a harder time feeling calm during tests. I think these findings could help college students become more aware of how their procrastination habits relate to their test anxiety. It also shows the importance of managing stress and anxiety rather than just focusing on how much time students spend studying.Overall, this study helped me understand that test anxiety can be related to several different factors, and that procrastination is only one part of the relationship.
+
+
