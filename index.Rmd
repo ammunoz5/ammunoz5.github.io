@@ -1,0 +1,34 @@
+---
+title: "Audrey Munoz"
+description: |
+  Welcome to my website! Here you can learn a little about me, my interests in psychology and sociology, and what I have learned throughout PSY 150.
+site: distill::distill_website
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE)
+
+# Learn more about creating websites with Distill at:
+# https://rstudio.github.io/distill/website.html
+
+# Learn more about publishing to GitHub Pages at:
+# https://rstudio.github.io/distill/publish_website.html#github-pages
+
+```
+
+
+## Welcome
+
+Hi! My name is Audrey, and I am a student at Santa Barbara City College. I am interested in psychology and sociology, specifically learning about human behavior and how society influences the way people think, feel, and interact with others.
+
+## A question I care about
+
+Does academic procrastination relate to higher levels of test anxiety among college students? I am interested in this topic because many students struggle with procrastination, and I wanted to better understand how it relates to their mental health and academic experiences.
+
+## Something I have learned with data
+
+In PSY 150, I learned how to use data to better understand the relationship between academic procrastination and test anxiety. In my final project, I found that students who procrastinated more tended to experience higher levels of test anxiety, even after accounting for academic stress, general anxiety, and weekly study hours. I also found that general anxiety and academic stress were related to test anxiety, while weekly study hours did not have a significant effect in my final model.
+
+[See my work on GitHub!](https://github.com/ammunoz5)
+
+
